@@ -10,7 +10,10 @@ import com.aquachile.psicolaboralApi.Candidato.Candidato;
 import com.aquachile.psicolaboralApi.OfertaLaboral.OfertaLaboral;
 import com.aquachile.psicolaboralApi.CV.CvStorageService;
 import com.aquachile.psicolaboralApi.OfertaLaboral.OfertaRepository;
+import com.aquachile.psicolaboralApi.IA.AnalisisCv;
+import com.aquachile.psicolaboralApi.IA.GeminiClient;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -22,6 +25,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class SolicitudService {
@@ -32,6 +36,7 @@ public class SolicitudService {
     private final OfertaRepository ofertaRepository;
     private final CandidatoService candidatoService;
     private final CvStorageService cvStorage;
+    private final GeminiClient gemini;
 
     @Transactional
     public SolicitudResponseDTO crear(SolicitudFormularioDTO dto, MultipartFile cv) {
@@ -59,9 +64,10 @@ public class SolicitudService {
         s.setCarpetaId(g.carpetaId());
         s.setCvPath(g.archivoId());
 
+        analizarCv(s, cv, oferta);
+
         return toDto(solicitudRepository.save(s));
     }
-
 
     @Transactional(readOnly = true)
     public List<SolicitudResponseDTO> listar(EstadoSolicitud estado, String cargo) {
@@ -96,6 +102,38 @@ public class SolicitudService {
         return cvStorage.leer(s.getCvPath());
     }
 
+    // ---------- IA ----------
+
+    /** Si la IA falla, la postulación se guarda igual con el análisis marcado como ERROR. */
+    private void analizarCv(Solicitud s, MultipartFile cv, OfertaLaboral oferta) {
+        try {
+            AnalisisCv a = gemini.analizarCv(cv.getBytes(), describirOferta(oferta));
+            s.setResumenCv(a.resumen());
+            s.setPuntosClave(a.puntosClave());
+            s.setEtiquetas(a.etiquetas());
+            s.setAfinidad(a.afinidad());
+            s.setCoincidencias(a.coincidencias());
+            s.setBrechas(a.brechas());
+            s.setAnalisisIaEstado("COMPLETADO");
+        } catch (Exception ex) {
+            //log.warn("No se pudo analizar el CV con IA: {}", ex.getMessage());
+            log.warn("No se pudo analizar el CV con IA", ex);
+            s.setAnalisisIaEstado("ERROR");
+        }
+    }
+
+    private String describirOferta(OfertaLaboral o) {
+        StringBuilder sb = new StringBuilder("Cargo: " + o.getCargo()
+                + "\nDescripción: " + o.getDescripcion());
+        if (o.getFunciones() != null && !o.getFunciones().isBlank())
+            sb.append("\nFunciones: ").append(o.getFunciones());
+        if (o.getRequisitos() != null && !o.getRequisitos().isBlank())
+            sb.append("\nRequisitos: ").append(o.getRequisitos());
+        return sb.toString();
+    }
+
+    // ---------- helpers ----------
+
     private void validarCv(MultipartFile cv) {
         if (cv == null || cv.isEmpty())
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El CV es obligatorio");
@@ -114,6 +152,8 @@ public class SolicitudService {
         Candidato c = s.getCandidato();
         return new SolicitudResponseDTO(s.getId(), s.getFechaSolicitud(), s.getEstado(),
                 s.getCargo(), s.getFamiliaCargo(), s.getCvPath() != null,
-                new CandidatoDTO(c.getId(), c.getNombre(), c.getEmail(), c.getRut(), c.getTelefono()));
+                new CandidatoDTO(c.getId(), c.getNombre(), c.getEmail(), c.getRut(), c.getTelefono()),
+                s.getResumenCv(), s.getPuntosClave(), s.getEtiquetas(),
+                s.getAfinidad(), s.getCoincidencias(), s.getBrechas(), s.getAnalisisIaEstado());
     }
 }

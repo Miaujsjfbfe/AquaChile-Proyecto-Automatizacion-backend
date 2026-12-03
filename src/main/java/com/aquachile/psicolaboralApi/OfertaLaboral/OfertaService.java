@@ -2,7 +2,8 @@ package com.aquachile.psicolaboralApi.OfertaLaboral;
 
 import com.aquachile.psicolaboralApi.Dto.OfertaRequestDTO;
 import com.aquachile.psicolaboralApi.Dto.OfertaResponseDTO;
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;

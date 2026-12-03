@@ -10,4 +10,7 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Integer> {
     Optional<Usuario> findByEmail(String email);   // lo usaremos en el login JWT
     boolean existsByEmail(String email);
     List<Usuario> findByRol(Rol rol);
+
+    Optional<Usuario> findByEmailIgnoreCase(String email);
+
 }

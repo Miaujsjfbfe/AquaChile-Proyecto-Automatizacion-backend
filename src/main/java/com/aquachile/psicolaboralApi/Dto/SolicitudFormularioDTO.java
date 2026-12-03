@@ -17,14 +17,6 @@ public class SolicitudFormularioDTO {
     private String nombreCargo;
     @NotBlank
     private String familiaCargo;
-    private Integer ofertaId;
+        private Integer ofertaId;
 }
 
-
-//public class SolicitudFormularioDTO {   // @Data (Lombok)
-//    @NotBlank private String nombrePostulante;
-//    @NotBlank @Email private String correo;
-//    @NotBlank private String rut;
-//    private String telefono;
-//    @NotNull private Integer ofertaId;
-//}

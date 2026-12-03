@@ -12,8 +12,12 @@ public record OfertaRequestDTO(
         @NotBlank String ubicacion,
         @NotNull Modalidad modalidad,
         @NotNull @Min(1) Integer cupos,
-        @NotBlank String descripcion,
-        String funciones, String requisitos, String beneficios,
         @PositiveOrZero Integer sueldoMin,
-        @PositiveOrZero Integer sueldoMax) {}
+        @PositiveOrZero Integer sueldoMax,
+        @NotBlank @Size(min = 20) String descripcion,
+        @NotBlank @Size(min = 20) String funciones,
+        @NotBlank @Size(min = 20) String requisitos,
+        String beneficios
+
+) {}
 

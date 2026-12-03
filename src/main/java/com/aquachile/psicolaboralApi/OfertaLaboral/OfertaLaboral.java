@@ -28,6 +28,7 @@ public class OfertaLaboral {
     @Column(nullable = false, length = 20)
     private Modalidad modalidad;
 
+    @CreationTimestamp
     @Column(name = "fecha_publicacion")
     private LocalDate fechaPublicacion;
 
